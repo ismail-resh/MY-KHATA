@@ -353,34 +353,39 @@ html[data-theme="dark"] .av2-hint b,html[data-theme="dark"] .av2-resend button{c
       <div class="av2-logo">
         <img src="assets/moneymate-logo.jpg" alt="MoneyMate logo" width="204" height="204" decoding="async">
       </div>
-      <h1 class="auth-title av2-title">নতুন Password</h1>
+      <h1 class="auth-title av2-title" id="resetTitle">কোড Verify করুন</h1>
       <p class="av2-hint" id="resetHint"></p>
 
-      <div class="av2-group" id="resetOtpGroup">
-        <label for="resetOtp">ভেরিফিকেশন কোড</label>
-        <input id="resetOtp" class="av2-otp" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="one-time-code" placeholder="••••••">
-      </div>
-
-      <div class="av2-group">
-        <label for="resetPassword1">নতুন Password</label>
-        <div class="av2-field av2-pw">
-          <svg class="av2-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="10.5" width="15" height="10.5" rx="2.6"/><path d="M8 10.5V7.6a4 4 0 0 1 8 0v2.9"/><circle cx="12" cy="15.7" r="1.1"/></svg>
-          <input id="resetPassword1" type="password" placeholder="কমপক্ষে ৬ অক্ষর" autocomplete="new-password">
-          <button type="button" class="av2-eye" onclick="togglePassword('resetPassword1',this)" aria-label="পাসওয়ার্ড দেখুন">👁️</button>
+      <!-- ধাপ ১: OTP -->
+      <div id="resetStepOtp">
+        <div class="av2-group">
+          <input id="resetOtp" class="av2-otp" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="one-time-code" placeholder="••••••" aria-label="ভেরিফিকেশন কোড">
         </div>
+        <button id="resetOtpSubmit" class="btn login-btn av2-btn" onclick="verifyResetOtp()">Verify করুন</button>
+        <div class="av2-resend">কোড পাননি? <button type="button" id="resetResendBtn" onclick="resendOtp()">আবার পাঠান</button></div>
       </div>
 
-      <div class="av2-group">
-        <label for="resetPassword2">Password আবার লিখুন</label>
-        <div class="av2-field av2-pw">
-          <svg class="av2-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="10.5" width="15" height="10.5" rx="2.6"/><path d="M8 10.5V7.6a4 4 0 0 1 8 0v2.9"/><circle cx="12" cy="15.7" r="1.1"/></svg>
-          <input id="resetPassword2" type="password" placeholder="Password আবার লিখুন" autocomplete="new-password">
-          <button type="button" class="av2-eye" onclick="togglePassword('resetPassword2',this)" aria-label="পাসওয়ার্ড দেখুন">👁️</button>
+      <!-- ধাপ ২: নতুন Password (OTP ঠিক হলে দেখাবে) -->
+      <div id="resetStepPassword" class="hidden">
+        <div class="av2-group">
+          <label for="resetPassword1">নতুন Password</label>
+          <div class="av2-field av2-pw">
+            <svg class="av2-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="10.5" width="15" height="10.5" rx="2.6"/><path d="M8 10.5V7.6a4 4 0 0 1 8 0v2.9"/><circle cx="12" cy="15.7" r="1.1"/></svg>
+            <input id="resetPassword1" type="password" placeholder="কমপক্ষে ৬ অক্ষর" autocomplete="new-password">
+            <button type="button" class="av2-eye" onclick="togglePassword('resetPassword1',this)" aria-label="পাসওয়ার্ড দেখুন">👁️</button>
+          </div>
         </div>
+        <div class="av2-group">
+          <label for="resetPassword2">Password আবার লিখুন</label>
+          <div class="av2-field av2-pw">
+            <svg class="av2-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="10.5" width="15" height="10.5" rx="2.6"/><path d="M8 10.5V7.6a4 4 0 0 1 8 0v2.9"/><circle cx="12" cy="15.7" r="1.1"/></svg>
+            <input id="resetPassword2" type="password" placeholder="Password আবার লিখুন" autocomplete="new-password">
+            <button type="button" class="av2-eye" onclick="togglePassword('resetPassword2',this)" aria-label="পাসওয়ার্ড দেখুন">👁️</button>
+          </div>
+        </div>
+        <button id="resetSubmit" class="btn login-btn av2-btn" onclick="submitNewPassword()">Password পরিবর্তন করুন</button>
       </div>
 
-      <button id="resetSubmit" class="btn login-btn av2-btn" onclick="submitNewPassword()">Password পরিবর্তন করুন</button>
-      <div class="av2-resend" id="resetResendRow">কোড পাননি? <button type="button" id="resetResendBtn" onclick="resendOtp()">আবার পাঠান</button></div>
       <div class="av2-sep"></div>
       <div class="link av2-link" onclick="cancelPasswordReset()">← Login-এ ফিরে যান</div>
       <div id="resetMessage" class="message"></div>

@@ -59,7 +59,7 @@ document.addEventListener("keydown", function(e){
     signupName:"signup", signupEmail:"signup", signupPassword:"signup", signupConfirm:"signup",
     forgotEmail:"resetPassword",
     otpCode:"verifySignupOtp",
-    resetOtp:"submitNewPassword", resetPassword1:"submitNewPassword", resetPassword2:"submitNewPassword",
+    resetOtp:"verifyResetOtp", resetPassword1:"submitNewPassword", resetPassword2:"submitNewPassword",
     guestOtpCode:"verifyGuestUpgradeOtp"
   };
   const fn = e.target && map[e.target.id];
@@ -324,6 +324,24 @@ async function resetPassword(){
   }
 }
 
+function showResetStep(step){
+  const isOtp = step === "otp";
+  document.getElementById("resetStepOtp")?.classList.toggle("hidden", !isOtp);
+  document.getElementById("resetStepPassword")?.classList.toggle("hidden", isOtp);
+  const title = document.getElementById("resetTitle");
+  if(title) title.textContent = isOtp ? "কোড Verify করুন" : "নতুন Password";
+  const hint = document.getElementById("resetHint");
+  if(hint){
+    if(isOtp){
+      hint.innerHTML = "আমরা <b></b>-এ একটি কোড পাঠিয়েছি। কোডটি নিচে লিখুন।";
+      const b = hint.querySelector("b");
+      if(b) b.textContent = otpState.email;
+    }else{
+      hint.textContent = "✅ Verify সম্পন্ন। এখন আপনার নতুন Password দিন।";
+    }
+  }
+}
+
 function showResetPage(email, mode){
   hideAuthPages();
   document.getElementById("app")?.classList.add("hidden");
@@ -334,59 +352,63 @@ function showResetPage(email, mode){
   otpState = { email, purpose: "recovery" };
   recoveryVerified = isLink;
 
-  document.getElementById("resetOtpGroup")?.classList.toggle("hidden", isLink);
-  document.getElementById("resetResendRow")?.classList.toggle("hidden", isLink);
-  const hint = document.getElementById("resetHint");
-  if(hint){
-    hint.innerHTML = isLink
-      ? "আপনার নতুন Password দিন।"
-      : "আমরা <b></b>-এ একটি কোড পাঠিয়েছি। কোড ও নতুন Password দিন।";
-    const b = hint.querySelector("b");
-    if(b) b.textContent = email;
-  }
   ["resetOtp","resetPassword1","resetPassword2"].forEach(id => {
     const el = document.getElementById(id); if(el) el.value = "";
   });
+  showResetStep(isLink ? "password" : "otp");
   document.getElementById("resetPage")?.classList.remove("hidden");
-  if(!isLink){
+
+  if(isLink){
+    setTimeout(() => document.getElementById("resetPassword1")?.focus(), 50);
+  }else{
     startOtpTimer(OTP_RESEND_SECONDS);
     setTimeout(() => document.getElementById("resetOtp")?.focus(), 50);
-  }else{
-    setTimeout(() => document.getElementById("resetPassword1")?.focus(), 50);
   }
 }
 
-async function submitNewPassword(){
+// ধাপ ১: শুধু কোড verify
+async function verifyResetOtp(){
   clearMessage("resetMessage");
   const token = cleanOtp(document.getElementById("resetOtp")?.value);
+  if(token.length < 6) return showMessage("resetMessage","ইমেইলে পাঠানো কোডটি লিখুন।",false);
+
+  setButtonBusy("resetOtpSubmit", true, "⏳ Verify হচ্ছে...");
+  try{
+    const {error} = await supabaseClient.auth.verifyOtp({
+      email: otpState.email,
+      token,
+      type: "recovery"
+    });
+    if(error){
+      showMessage("resetMessage",translateAuthError(error.message),false);
+      return;
+    }
+    recoveryVerified = true;
+    passwordRecoveryActive = true; // নতুন password না দেওয়া পর্যন্ত app খুলবে না
+    stopOtpTimer();
+    showResetStep("password");
+    setTimeout(() => document.getElementById("resetPassword1")?.focus(), 50);
+  }finally{
+    setButtonBusy("resetOtpSubmit", false, "", "Verify করুন");
+  }
+}
+
+// ধাপ ২: নতুন password সেট
+async function submitNewPassword(){
+  clearMessage("resetMessage");
   const p1 = document.getElementById("resetPassword1").value;
   const p2 = document.getElementById("resetPassword2").value;
 
-  if(!recoveryVerified && token.length < 6) return showMessage("resetMessage","ইমেইলে পাঠানো কোডটি লিখুন।",false);
+  if(!recoveryVerified){
+    showResetStep("otp");
+    return showMessage("resetMessage","আগে কোড verify করুন।",false);
+  }
   if(p1.length < MIN_PASSWORD_LENGTH) return showMessage("resetMessage","Password কমপক্ষে " + MIN_PASSWORD_LENGTH + " অক্ষরের হতে হবে।",false);
   if(p1 !== p2) return showMessage("resetMessage","দুইটি Password একই নয়।",false);
 
   setButtonBusy("resetSubmit", true, "⏳ অপেক্ষা করুন...");
   try{
-    // ধাপ ১: কোড verify (একবারই; সফল হলে recovery session তৈরি হয়)
-    if(!recoveryVerified){
-      const {error:otpError} = await supabaseClient.auth.verifyOtp({
-        email: otpState.email,
-        token,
-        type: "recovery"
-      });
-      if(otpError){
-        showMessage("resetMessage",translateAuthError(otpError.message),false);
-        return;
-      }
-      recoveryVerified = true;
-      document.getElementById("resetOtpGroup")?.classList.add("hidden");
-      document.getElementById("resetResendRow")?.classList.add("hidden");
-      stopOtpTimer();
-    }
-
-    // ধাপ ২: নতুন password সেট
-    const {data,error} = await supabaseClient.auth.updateUser({password:p1});
+    const {error} = await supabaseClient.auth.updateUser({password:p1});
     if(error){
       showMessage("resetMessage",translateAuthError(error.message),false);
       return;
@@ -394,7 +416,6 @@ async function submitNewPassword(){
 
     passwordRecoveryActive = false;
     recoveryVerified = false;
-    // URL থেকে token মুছে দাও
     if(window.history && history.replaceState) history.replaceState(null, "", window.location.pathname);
 
     showMessage("resetMessage","✅ Password পরিবর্তন হয়েছে!",true);
