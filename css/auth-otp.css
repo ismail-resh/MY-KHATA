@@ -1,0 +1,49 @@
+/* MoneyMate email OTP and password recovery screens */
+#otpPage .auth-flow-card,
+#newPasswordPage .auth-flow-card {
+  max-width: 420px;
+  padding: 30px 26px;
+  box-sizing: border-box;
+}
+.auth-flow-icon {
+  width: 58px; height: 58px; margin: 0 auto 14px;
+  display: flex; align-items: center; justify-content: center;
+  border-radius: 18px; background: #e8f7f0; font-size: 27px;
+}
+#otpPage .auth-title, #newPasswordPage .auth-title { text-align: center; }
+#otpPage .auth-subtitle, #newPasswordPage .auth-subtitle {
+  text-align: center; line-height: 1.65; overflow-wrap: anywhere;
+}
+#otpPage .input-group, #newPasswordPage .input-group { margin: 18px 0; }
+#otpPage .input-group label, #newPasswordPage .input-group label {
+  display: block; margin-bottom: 7px; font-weight: 600;
+}
+#otpPage input, #newPasswordPage input {
+  width: 100%; min-height: 50px; box-sizing: border-box;
+  padding: 12px 14px; border: 1px solid #dbe8e3; border-radius: 12px;
+  background: #fff; color: #14231c; font: inherit; font-size: 16px;
+}
+#otpPage #otpInput {
+  text-align: center; letter-spacing: 10px; font-size: 25px; font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+#otpPage input:focus, #newPasswordPage input:focus {
+  outline: none; border-color: #0a9b6b; box-shadow: 0 0 0 3px rgba(10,155,107,.13);
+}
+.auth-text-button {
+  display: block; width: 100%; margin-top: 13px; padding: 9px;
+  border: 0; background: transparent; color: #087e61; font: inherit;
+  font-weight: 600; cursor: pointer;
+}
+.auth-text-button:disabled { opacity: .55; cursor: wait; }
+.auth-text-button.muted { color: #718078; font-weight: 500; }
+#otpPage .message, #newPasswordPage .message { margin-top: 14px; }
+html[data-theme="dark"] .auth-flow-icon { background: #1b3a31; }
+html[data-theme="dark"] #otpPage input,
+html[data-theme="dark"] #newPasswordPage input {
+  background: #111915; border-color: #2e3d35; color: #ededed;
+}
+@media (max-width: 380px) {
+  #otpPage .auth-flow-card, #newPasswordPage .auth-flow-card { padding: 25px 18px; }
+  #otpPage #otpInput { letter-spacing: 7px; }
+}

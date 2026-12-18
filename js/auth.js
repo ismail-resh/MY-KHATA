@@ -3,7 +3,7 @@
 // ==================================================
 
 function hideAuthPages(){
-  ["loginPage", "signupPage", "forgotPage"].forEach(id => {
+  ["loginPage", "signupPage", "forgotPage", "otpPage", "newPasswordPage"].forEach(id => {
     document.getElementById(id)?.classList.add("hidden");
   });
 }
@@ -78,57 +78,206 @@ async function guestLogin(){
 
 async function signup(){
   clearMessage("signupMessage");
+
   const name = document.getElementById("signupName")?.value.trim() || "";
-  const email = document.getElementById("signupEmail").value.trim();
-  const password = document.getElementById("signupPassword").value;
-  const confirm = document.getElementById("signupConfirm").value;
+  const email = document.getElementById("signupEmail")?.value.trim().toLowerCase() || "";
+  const password = document.getElementById("signupPassword")?.value || "";
+  const confirm = document.getElementById("signupConfirm")?.value || "";
+  const button = document.querySelector('#signupPage button[onclick="signup()"]');
 
-  if(!name) return showMessage("signupMessage","আপনার নাম লিখুন।",false);
-  if(!email) return showMessage("signupMessage","Email দিন।",false);
-  if(password.length < 6) return showMessage("signupMessage","Password কমপক্ষে ৬ অক্ষরের হতে হবে।",false);
-  if(password !== confirm) return showMessage("signupMessage","দুইটি Password একই নয়।",false);
+  if(!name) return showMessage("signupMessage", "আপনার নাম লিখুন।", false);
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return showMessage("signupMessage", "সঠিক Email Address লিখুন।", false);
+  if(password.length < 6) return showMessage("signupMessage", "Password কমপক্ষে ৬ অক্ষরের হতে হবে।", false);
+  if(password !== confirm) return showMessage("signupMessage", "দুইটি Password একই নয়।", false);
 
-  const {data,error} = await supabaseClient.auth.signUp({
-    email,
-    password,
-    options:{
-      emailRedirectTo:"https://ismail-resh.github.io/MY-KHATA/",
-      data:{
-        full_name:name
-      }
+  if(button){ button.disabled = true; button.dataset.originalText = button.textContent; button.textContent = "⏳ Account তৈরি হচ্ছে..."; }
+
+  try{
+    const {data,error} = await supabaseClient.auth.signUp({
+      email,
+      password,
+      options:{ data:{ full_name:name } }
+    });
+
+    if(error){
+      showMessage("signupMessage", translateAuthError(error.message), false);
+      return;
     }
-  });
 
-  if(error){
-    showMessage("signupMessage",translateAuthError(error.message),false);
-    return;
+    // If email confirmation is disabled in Supabase, continue normally.
+    if(data.session){
+      await startApp(data.session);
+      return;
+    }
+
+    sessionStorage.setItem("mm_auth_email", email);
+    sessionStorage.setItem("mm_auth_mode", "signup");
+    showOTPPage("signup", email);
+  }catch(error){
+    console.error("Signup error:", error);
+    showMessage("signupMessage", "Account তৈরি করা যায়নি। ইন্টারনেট পরীক্ষা করে আবার চেষ্টা করুন।", false);
+  }finally{
+    if(button){ button.disabled = false; button.textContent = button.dataset.originalText || "Account তৈরি করুন"; }
+  }
+}
+
+function showOTPPage(mode, email){
+  hideAuthPages();
+  document.getElementById("app")?.classList.add("hidden");
+  document.querySelector(".bottom-nav")?.style.setProperty("display", "none");
+  document.getElementById("otpPage")?.classList.remove("hidden");
+  const subtitle = document.getElementById("otpSubtitle");
+  if(subtitle) subtitle.textContent = `আমরা ${email}-এ ৬ ডিজিটের OTP পাঠিয়েছি।`;
+  const input = document.getElementById("otpInput");
+  if(input){ input.value = ""; input.focus(); }
+  clearMessage("otpMessage");
+}
+
+function cancelOTP(){
+  sessionStorage.removeItem("mm_auth_email");
+  sessionStorage.removeItem("mm_auth_mode");
+  showLogin();
+}
+
+async function verifyEmailOTP(){
+  clearMessage("otpMessage");
+  const email = sessionStorage.getItem("mm_auth_email");
+  const mode = sessionStorage.getItem("mm_auth_mode");
+  const token = document.getElementById("otpInput")?.value.trim() || "";
+  const button = document.getElementById("verifyOtpButton");
+
+  if(!email || !["signup", "recovery"].includes(mode)){
+    return showMessage("otpMessage", "Verification session পাওয়া যায়নি। আবার OTP পাঠান।", false);
+  }
+  if(!/^\d{6}$/.test(token)) return showMessage("otpMessage", "সঠিক ৬ ডিজিটের OTP লিখুন।", false);
+
+  if(button){ button.disabled = true; button.textContent = "যাচাই হচ্ছে..."; }
+  try{
+    const {data,error} = await supabaseClient.auth.verifyOtp({
+      email,
+      token,
+      type: mode === "signup" ? "signup" : "recovery"
+    });
+    if(error){
+      showMessage("otpMessage", translateAuthError(error.message), false);
+      return;
+    }
+
+    if(mode === "signup"){
+      sessionStorage.removeItem("mm_auth_email");
+      sessionStorage.removeItem("mm_auth_mode");
+      if(!data.session){
+        showMessage("otpMessage", "Email verify হয়েছে। এখন Login করুন।", true);
+        showLogin();
+        return;
+      }
+      await startApp(data.session);
+      return;
+    }
+
+    // Keep the recovery session active until updateUser(password) succeeds.
+    hideAuthPages();
+    document.getElementById("newPasswordPage")?.classList.remove("hidden");
+    clearMessage("newPasswordMessage");
+  }catch(error){
+    console.error("OTP verification error:", error);
+    showMessage("otpMessage", "OTP যাচাই করা যায়নি। আবার চেষ্টা করুন।", false);
+  }finally{
+    if(button){ button.disabled = false; button.textContent = "OTP যাচাই করুন"; }
+  }
+}
+
+async function resendEmailOTP(){
+  clearMessage("otpMessage");
+  const email = sessionStorage.getItem("mm_auth_email");
+  const mode = sessionStorage.getItem("mm_auth_mode");
+  const button = document.getElementById("resendOtpButton");
+  if(!email || !["signup", "recovery"].includes(mode)){
+    return showMessage("otpMessage", "Email পাওয়া যায়নি। আবার শুরু করুন।", false);
   }
 
-  if(data.session){
-    showMessage("signupMessage","✅ Account তৈরি হয়েছে!",true);
-    setTimeout(() => startApp(data.session),300);
-  }else{
-    showMessage("signupMessage","✅ Account তৈরি হয়েছে। আপনার email inbox-এ verification link পাঠানো হয়েছে। Email verify করে তারপর Login করুন।",true);
+  if(button){ button.disabled = true; button.textContent = "পাঠানো হচ্ছে..."; }
+  try{
+    const result = mode === "signup"
+      ? await supabaseClient.auth.resend({ type:"signup", email })
+      : await supabaseClient.auth.resetPasswordForEmail(email);
+
+    if(result.error){
+      showMessage("otpMessage", translateAuthError(result.error.message), false);
+      return;
+    }
+    showMessage("otpMessage", "নতুন OTP পাঠানো হয়েছে। Inbox ও Spam folder পরীক্ষা করুন।", true);
+  }catch(error){
+    console.error("Resend OTP error:", error);
+    showMessage("otpMessage", "OTP পাঠানো যায়নি। কিছুক্ষণ পরে আবার চেষ্টা করুন।", false);
+  }finally{
+    if(button){ button.disabled = false; button.textContent = "আবার OTP পাঠান"; }
   }
 }
 
 async function resetPassword(){
   clearMessage("forgotMessage");
-  const email = document.getElementById("forgotEmail").value.trim();
-  if(!email) return showMessage("forgotMessage","Email দিন।",false);
-
-  const {error} = await supabaseClient.auth.resetPasswordForEmail(email,{
-    redirectTo:"https://ismail-resh.github.io/MY-KHATA/"
-  });
-
-  if(error){
-    showMessage("forgotMessage",translateAuthError(error.message),false);
-    return;
+  const email = document.getElementById("forgotEmail")?.value.trim().toLowerCase() || "";
+  const button = document.getElementById("resetPasswordButton");
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){
+    return showMessage("forgotMessage", "সঠিক Email Address লিখুন।", false);
   }
 
-  showMessage("forgotMessage","📧 Password reset link আপনার email-এ পাঠানো হয়েছে।",true);
+  if(button){ button.disabled = true; button.textContent = "⏳ OTP পাঠানো হচ্ছে..."; }
+  try{
+    const {error} = await supabaseClient.auth.resetPasswordForEmail(email);
+    if(error){
+      showMessage("forgotMessage", translateAuthError(error.message), false);
+      return;
+    }
+    sessionStorage.setItem("mm_auth_email", email);
+    sessionStorage.setItem("mm_auth_mode", "recovery");
+    showOTPPage("recovery", email);
+  }catch(error){
+    console.error("Password recovery error:", error);
+    showMessage("forgotMessage", "OTP পাঠানো যায়নি। আবার চেষ্টা করুন।", false);
+  }finally{
+    if(button){ button.disabled = false; button.textContent = "OTP পাঠান"; }
+  }
 }
 
+async function saveNewPassword(){
+  clearMessage("newPasswordMessage");
+  const password = document.getElementById("newPassword")?.value || "";
+  const confirm = document.getElementById("confirmNewPassword")?.value || "";
+  const button = document.getElementById("saveNewPasswordButton");
+
+  if(password.length < 8) return showMessage("newPasswordMessage", "নিরাপত্তার জন্য Password কমপক্ষে ৮ অক্ষরের দিন।", false);
+  if(password !== confirm) return showMessage("newPasswordMessage", "দুইটি Password একই নয়।", false);
+
+  if(button){ button.disabled = true; button.textContent = "⏳ Password সংরক্ষণ হচ্ছে..."; }
+  try{
+    const {data:{session}, error:sessionError} = await supabaseClient.auth.getSession();
+    if(sessionError || !session){
+      showMessage("newPasswordMessage", "Recovery session পাওয়া যায়নি। আবার Password Reset শুরু করুন।", false);
+      return;
+    }
+
+    const {error} = await supabaseClient.auth.updateUser({ password });
+    if(error){
+      showMessage("newPasswordMessage", translateAuthError(error.message), false);
+      return;
+    }
+
+    sessionStorage.removeItem("mm_auth_email");
+    sessionStorage.removeItem("mm_auth_mode");
+    await supabaseClient.auth.signOut({ scope:"local" });
+    document.getElementById("newPassword") && (document.getElementById("newPassword").value = "");
+    document.getElementById("confirmNewPassword") && (document.getElementById("confirmNewPassword").value = "");
+    showLogin();
+    showMessage("loginMessage", "✅ Password সফলভাবে পরিবর্তন হয়েছে। নতুন Password দিয়ে Login করুন।", true);
+  }catch(error){
+    console.error("Save new password error:", error);
+    showMessage("newPasswordMessage", "Password পরিবর্তন করা যায়নি। আবার চেষ্টা করুন।", false);
+  }finally{
+    if(button){ button.disabled = false; button.textContent = "নতুন Password সংরক্ষণ করুন"; }
+  }
+}
 
 // ==================================================
 // GUEST -> PERMANENT ACCOUNT

@@ -34,6 +34,7 @@
 <link rel="stylesheet" href="css/report.css">
 <link rel="stylesheet" href="css/recycle.css">
 <link rel="stylesheet" href="css/business.css">
+<link rel="stylesheet" href="css/auth-otp.css">
 <style id="authV2Style">
 /* ===== Login & Signup — v2 design (scoped: only #loginPage / #signupPage) ===== */
 #loginPage .av2-card,#signupPage .av2-card{position:relative;overflow:hidden;width:100%;max-width:400px;box-sizing:border-box;padding:28px 22px 86px;border-radius:24px;background:linear-gradient(180deg,#ffffff 0%,#f6fbf9 100%);border:1px solid #e1eeea;box-shadow:0 16px 44px rgba(7,70,55,.13);text-align:start}
@@ -282,16 +283,50 @@ html[data-theme="dark"] #loginPage .av2-forgot,html[data-theme="dark"] #signupPa
   <div class="auth-box">
     <div class="logo">খাতা</div>
     <h1 class="auth-title">Password Reset</h1>
-    <p class="auth-subtitle">আপনার email দিন। আমরা password reset link পাঠাব।</p>
+    <p class="auth-subtitle">আপনার email দিন। আমরা ৬ ডিজিটের OTP পাঠাব।</p>
 
     <div class="input-group">
       <label>Email</label>
       <input id="forgotEmail" type="email" placeholder="আপনার email">
     </div>
 
-    <button class="btn login-btn" onclick="resetPassword()">📧 Reset Link পাঠান</button>
+    <button id="resetPasswordButton" class="btn login-btn" onclick="resetPassword()">OTP পাঠান</button>
     <div class="link" onclick="showLogin()">← Login-এ ফিরে যান</div>
     <div id="forgotMessage" class="message"></div>
+  </div>
+</div>
+
+<div id="otpPage" class="auth-page hidden">
+  <div class="auth-box auth-flow-card">
+    <div class="auth-flow-icon" aria-hidden="true">✉️</div>
+    <h1 class="auth-title">Email Verification</h1>
+    <p class="auth-subtitle" id="otpSubtitle">আপনার Email-এ পাঠানো ৬ ডিজিটের OTP লিখুন।</p>
+    <div class="input-group">
+      <label for="otpInput">৬ ডিজিটের OTP</label>
+      <input id="otpInput" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="one-time-code" placeholder="000000" aria-label="৬ ডিজিটের OTP">
+    </div>
+    <button id="verifyOtpButton" class="btn login-btn" onclick="verifyEmailOTP()">OTP যাচাই করুন</button>
+    <button id="resendOtpButton" class="auth-text-button" type="button" onclick="resendEmailOTP()">আবার OTP পাঠান</button>
+    <button class="auth-text-button muted" type="button" onclick="cancelOTP()">← Login-এ ফিরে যান</button>
+    <div id="otpMessage" class="message" aria-live="polite"></div>
+  </div>
+</div>
+
+<div id="newPasswordPage" class="auth-page hidden">
+  <div class="auth-box auth-flow-card">
+    <div class="auth-flow-icon" aria-hidden="true">🔐</div>
+    <h1 class="auth-title">নতুন Password</h1>
+    <p class="auth-subtitle">আপনার Account-এর জন্য নতুন Password তৈরি করুন।</p>
+    <div class="input-group">
+      <label for="newPassword">New Password</label>
+      <input id="newPassword" type="password" autocomplete="new-password" placeholder="কমপক্ষে ৮ অক্ষর">
+    </div>
+    <div class="input-group">
+      <label for="confirmNewPassword">Confirm New Password</label>
+      <input id="confirmNewPassword" type="password" autocomplete="new-password" placeholder="Password আবার লিখুন">
+    </div>
+    <button id="saveNewPasswordButton" class="btn login-btn" onclick="saveNewPassword()">নতুন Password সংরক্ষণ করুন</button>
+    <div id="newPasswordMessage" class="message" aria-live="polite"></div>
   </div>
 </div>
 
