@@ -3,7 +3,7 @@ const CACHE_PREFIX = "my-khata-shell-";
 const CACHE_NAME = "my-khata-shell-v12";
 const APP_SHELL = [
   "./", "./index.html", "./manifest.webmanifest",
-  "./css/style.css", "./css/dark.css", "./css/theme.css", "./css/report.css", "./css/recycle.css", "./css/business.css", "./css/auth-otp.css",
+  "./css/style.css", "./css/dark.css", "./css/theme.css", "./css/report.css", "./css/recycle.css", "./css/business.css",
   "./js/config.js", "./js/utils.js", "./js/offline.js",
   "./js/i18n-dict.js", "./js/i18n.js", "./js/settings.js",
   "./js/auth.js", "./js/customers.js", "./js/transactions.js",

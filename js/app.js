@@ -16,6 +16,9 @@ async function startApp(session = null){
     session = currentSession;
   }
 
+  // Password reset চলাকালীন app খুলব না
+  if(typeof passwordRecoveryActive !== "undefined" && passwordRecoveryActive){ finishBoot(); return; }
+
   const user = session?.user;
   if(!user){
     document.getElementById("app").classList.add("hidden");
@@ -344,6 +347,13 @@ function showAddTransaction(){
 async function init(){
   try{
     const {data:{session}} = await supabaseClient.auth.getSession();
+    // পুরনো reset link দিয়ে এলে আগে নতুন password সেট করাও
+    if(session && typeof OPENED_FROM_RECOVERY_LINK !== "undefined" && OPENED_FROM_RECOVERY_LINK){
+      passwordRecoveryActive = true;
+      showResetPage("", "link");
+      finishBoot();
+      return;
+    }
     if(session){
       await startApp(session);
     }else{

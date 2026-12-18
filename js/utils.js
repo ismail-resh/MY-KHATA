@@ -46,7 +46,14 @@ function translateAuthError(message){
   if(m.includes("email not confirmed")) return "📧 আগে আপনার email verify করুন।";
   if(m.includes("user already registered")) return "এই email দিয়ে আগে থেকেই account আছে। Login করুন।";
   if(m.includes("password should be at least")) return "Password কমপক্ষে ৬ অক্ষরের হতে হবে।";
-  if(m.includes("rate limit")) return "অনেকবার চেষ্টা করা হয়েছে। কিছুক্ষণ পরে আবার চেষ্টা করুন।";
+  if(m.includes("token has expired") || m.includes("otp_expired") || (m.includes("invalid") && m.includes("token"))) return "❌ কোডটি ভুল অথবা মেয়াদ শেষ হয়ে গেছে। সঠিক কোড দিন বা নতুন কোড নিন।";
+  if(m.includes("new password should be different")) return "নতুন Password আগের Password থেকে আলাদা হতে হবে।";
+  if(m.includes("weak")) return "Password খুব সহজ। অক্ষর, সংখ্যা ও চিহ্ন মিলিয়ে শক্ত Password দিন।";
+  if(m.includes("for security purposes") || m.includes("only request this after")) return "কিছুক্ষণ অপেক্ষা করে আবার কোড চান।";
+  if(m.includes("rate limit") || m.includes("too many")) return "অনেকবার চেষ্টা করা হয়েছে। কিছুক্ষণ পরে আবার চেষ্টা করুন।";
+  if(m.includes("failed to fetch") || m.includes("network")) return "ইন্টারনেট সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।";
+  if(m.includes("unable to validate email") || m.includes("invalid format")) return "সঠিক email দিন।";
+  if(m.includes("error sending") && m.includes("email")) return "Email পাঠানো যায়নি। কিছুক্ষণ পরে আবার চেষ্টা করুন।";
   return message;
 }
 
